@@ -52,7 +52,7 @@ Rules that must hold at all times. Code, migrations, reviews and tests are judge
 - **INV-O4** Retrieval returns ids, scores and summaries, not pasted content, and only for items the caller may read.
 
 ## Operations
-- **INV-X1** Infrastructure is defined in code and changed only through reviewed pull requests deployed by CI. No manual console changes outside break-glass, which is logged and reconciled back into code.
+- **INV-X1** (untestable) Infrastructure is defined in code and changed only through reviewed pull requests deployed by CI. No manual console changes outside break-glass, which is logged and reconciled back into code.
 - **INV-X2** Dead-letter queue arrivals always alert.
 - **INV-X3** Every resource is tagged (see REPO-RULES.md).
-- **INV-X4** Production log access is restricted and audited.
+- **INV-X4** (untestable) Production log access is restricted and audited.

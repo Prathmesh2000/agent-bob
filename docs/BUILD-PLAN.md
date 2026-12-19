@@ -6,7 +6,7 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 
 | # | Milestone | Status | Exit check |
 |---|---|---|---|
-| M0 | Scaffold: pnpm workspace, TS strict, lint, test runner, `pnpm check`, CI workflow, invariant-test harness | todo | `pnpm check` runs locally and in CI on an empty skeleton |
+| M0 | Scaffold: pnpm workspace, TS strict, lint, Vitest, Testcontainers Postgres harness, test factories, `pnpm check`, CI workflow (PR checks + secret scan), invariant-coverage script, E2E harness skeleton (see TESTING.md) | todo | `pnpm check` runs locally and in CI on an empty skeleton; the invariant-coverage script fails on a testable INV id with no test file |
 | M1 | Database foundation: Postgres migrations, RLS on tenant tables, roles (app / migrate / retention), repository layer with mandatory `org_id`, audit table insert-only | todo | Cross-tenant read test fails closed; update/delete on audit rejected (INV-T1, T2, A1) |
 | M2 | Orgs, projects (cap 20), principals, human roles, audit event writer in same transaction | todo | Project 21 rejected; every write produces an audit event (INV-T4, A3) |
 | M3 | Auth: workload-identity exchange for agents, device-flow login for humans, short-lived scoped tokens, capability checks, agent registry | todo | No static credential path exists; self-approval refused (INV-I1, I2, I4) |
@@ -26,6 +26,17 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 | M17 | Web UI (separate plan) | todo | — |
 
 ## Rules for working the plan
+- **Design note first.** At the start of each milestone, write a half-page note under it: tasks, data touched, invariants involved, open questions. No separate HLD/LLD documents; the architecture lives in `docs/product/10-architecture.md` and DECISIONS.md.
+- **Specs are code, not prose.** Write them as the milestone starts, in the form that breaks the build when it drifts:
+
+| Spec | Form | Milestone |
+|---|---|---|
+| Schema, RLS policies, roles | SQL migration | M1 |
+| Audit event types and fields | TypeScript types | M2 |
+| Permission and capability matrix | TypeScript table + test | M3 |
+| Work-item state machine (transitions per role) | TypeScript table + test | M4 |
+| API contract, error-code catalog, brief/compact output | OpenAPI or shared types in `sdk`; snapshot tests | M5 |
+
 - Before starting a milestone, break it into tasks of one session each and list them under it in this file.
 - Dogfood: once M5 is done, track remaining work in the product itself and keep this file as the milestone summary only.
 - Never skip an exit check. If an exit check is wrong, change it with a DECISIONS.md row.

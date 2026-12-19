@@ -20,4 +20,4 @@ A task manager whose primary user is a coding agent. Multi-tenant, serverless on
 | Traffic, logging, errors, observability | [product/11-operations.md](product/11-operations.md) |
 | What still needs measuring | [product/12-validation.md](product/12-validation.md) |
 
-Cross-cutting: [INVARIANTS.md](INVARIANTS.md) (rules that always hold), [DECISIONS.md](DECISIONS.md) (why), [REPO-RULES.md](REPO-RULES.md) (git, code, AWS), [BUILD-PLAN.md](BUILD-PLAN.md) (what to build next, in order).
+Cross-cutting: [INVARIANTS.md](INVARIANTS.md) (rules that always hold), [DECISIONS.md](DECISIONS.md) (why), [REPO-RULES.md](REPO-RULES.md) (git, code, AWS), [BUILD-PLAN.md](BUILD-PLAN.md) (what to build next, in order), [TESTING.md](TESTING.md) (test layers and rules).

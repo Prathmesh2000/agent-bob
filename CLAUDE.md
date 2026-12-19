@@ -4,9 +4,10 @@ Multi-tenant, serverless (AWS), TypeScript task manager whose primary user is a 
 
 ## How to work here
 1. Take the next task from [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
-2. Read only what you need: [docs/PRODUCT.md](docs/PRODUCT.md) is an index; open the one `docs/product/` file for your task. Then the nested `CLAUDE.md` in the folder you edit.
-3. Run `pnpm check` until green (not set up yet until milestone M0; see BUILD-PLAN.md).
-4. Open a PR only when asked. Never merge, force-push, or rewrite published history.
+2. Starting a milestone: write a half-page design note under it in BUILD-PLAN.md (tasks, data touched, invariants, open questions) and the specs listed there, then wait for the owner to skim it.
+3. Read only what you need: [docs/PRODUCT.md](docs/PRODUCT.md) is an index; open the one `docs/product/` file for your task. Then the nested `CLAUDE.md` in the folder you edit.
+4. Run `pnpm check` until green (not set up yet until milestone M0; see BUILD-PLAN.md).
+5. Open a PR only when asked. Never merge, force-push, or rewrite published history.
 
 ## Non-negotiables (full list: [docs/INVARIANTS.md](docs/INVARIANTS.md), cite INV ids)
 1. Every tenant row has `org_id`; all DB access goes through the repository layer with an `org_id` scope.
@@ -24,7 +25,7 @@ Multi-tenant, serverless (AWS), TypeScript task manager whose primary user is a 
 - `packages/core` imports nothing from `api`, `cli`, `mcp`, or AWS SDKs.
 - Migrations: forward-only, backward compatible, never grant update/delete on audit/ledger tables.
 - Infra is CDK in `infra/`; never suggest console changes. Deploy only via GitHub Actions with OIDC.
-- Test first for bug fixes. A new invariant ships with `tests/invariants/INV-xx.test.ts`.
+- Tests: see [docs/TESTING.md](docs/TESTING.md). Failing test first for bug fixes; a new invariant ships with `tests/invariants/INV-xx.test.ts`; integration tests use real Postgres, never a mocked DB; no flaky-test retries.
 - Design change → update `docs/` in the same PR; new decision → add a row to `docs/DECISIONS.md`.
 
 ## Guardrails

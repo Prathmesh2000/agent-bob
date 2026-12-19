@@ -38,6 +38,7 @@ Use the PR template. A PR must state: what and why, linked ticket, which invaria
 - Dependencies: pin versions, review additions, run audit in CI. Prefer few, mature libraries.
 
 ## 4. Tests
+Full rules: [TESTING.md](TESTING.md). Summary:
 - Unit tests for domain logic; integration tests against real Postgres (no mocked database for tenancy or RLS behavior).
 - **Invariant tests** exist for each INV id that can be tested: cross-tenant read attempts fail, audit tables reject update/delete, claim races produce one winner, self-approval is refused, and so on. A new invariant ships with its test.
 - A bug fix lands with a test that failed before the fix.
