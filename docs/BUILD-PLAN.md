@@ -55,6 +55,26 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 
 **Risks:** ESLint boundary rules and project references are fiddly to get right the first time; the PR for tasks 1-2 may need a second round. Keep `pnpm check` fast, since slow checks make agents skip them.
 
+## Infra note: agent dev identity (AD-51)
+
+**Goal:** the coding agent reaches the dev AWS account with short-lived Identity Center sessions, never static keys (INV-I1).
+
+**Tasks**
+1. CDK stack `atm-dev-agent-identity` in `infra/src/stacks/`: permission set `AgentDev` (8h sessions), group `coding-agent`, assignment to the dev account only. Written, synthesizes; not deployed.
+2. Deploy from the account that administers Identity Center (org management account 168197326955, or a delegated administrator), in us-east-1.
+3. Bootstrap CDK in the dev account so the `cdk-*` roles the policy assumes exist.
+4. Add the agent login to the group, then run `aws configure sso` for a profile `agent-dev`.
+
+**Data touched:** none in the product. AWS: Identity Center permission set, group, assignment.
+
+**Invariants:** INV-I1 (no static credentials; policy explicitly denies IAM user and access-key creation), INV-X1 (everything in CDK). Deploying via GitHub Actions OIDC, as REPO-RULES requires, is not done yet; the first deploy is a manual bootstrap, to be logged.
+
+**Open questions**
+1. Is 193097684147 the dev account? (Assumed in `infra/src/config.ts`.)
+2. Deploy via delegated administrator, or from the management account?
+3. Value for the `cost-center` tag (currently `to-define`).
+4. The policy allows only deploy-via-CDK plus read access and Lambda/SQS invoke; widen it as milestones add services.
+
 ## Rules for working the plan
 - **Design note first.** At the start of each milestone, write a half-page note under it: tasks, data touched, invariants involved, open questions. No separate HLD/LLD documents; the architecture lives in `docs/product/10-architecture.md` and DECISIONS.md.
 - **Specs are code, not prose.** Write them as the milestone starts, in the form that breaks the build when it drifts:
