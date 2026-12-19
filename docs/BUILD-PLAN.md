@@ -60,6 +60,35 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 
 **Risks:** ESLint boundary rules and project references are fiddly to get right the first time; the PR for tasks 1-2 may need a second round. Keep `pnpm check` fast, since slow checks make agents skip them.
 
+## M1 design note: database foundation
+
+**Goal:** prove tenant isolation and append-only audit at the database, before any product feature exists. After M1, a query without an org scope cannot return data, and the app role cannot alter or delete audit rows.
+
+**Tasks (one PR each; migrations 0001-0009 are reserved for M1)**
+1. **Roles, migration runner, harness.** `db/bootstrap/roles.sql` (idempotent, run with admin rights by the harness and by deploy; roles are cluster-level, so they are not a numbered migration): `atm_migrate` (owns objects, DDL), `atm_app` (DML only), `atm_retention` (delete on audit only). `scripts/migrate.ts`: applies `db/migrations/NNNN_name.sql` in order, records name and checksum in `schema_migrations`, refuses to run if an applied file changed. The harness runs migrations into each test file's schema, and gives tests a connection that does `SET ROLE atm_app`. Migration SQL must not hard-code a schema name.
+2. **Migrations 0001-0003.** 0001: `app_org_id()` returns the transaction's org or **raises** when it is unset. 0002: `organizations` (id, name, created_at; M2 adds the cap and more). 0003: `audit_events`, with the field set from `product/06-traceability.md`, a `seq bigint identity` for ordering, and an index leading with `org_id`. On every tenant table: `ENABLE` and `FORCE ROW LEVEL SECURITY`, policy `org_id = app_org_id()` for reads and `WITH CHECK` for writes. Audit table: grant `atm_app` SELECT and INSERT only; revoke UPDATE, DELETE, TRUNCATE; a trigger blocks UPDATE for everyone and DELETE for everyone except `atm_retention` (belt and braces).
+3. **`packages/core/src/db/`.** `OrgScope` (branded type), `withOrgScope(db, scope, fn)`: opens a transaction, runs `set_config('app.org_id', $1, true)` (transaction-local, so it is safe behind RDS Proxy), and passes `fn` a `Tx`. `Tx` is the only way to run SQL; the pool is never exposed. A `pg` adapter behind a small `Db` interface. ESLint rule: `pg` may be imported only under `db/` and `repo.ts` files.
+4. **`audit/repo.ts` and invariant tests.** `insertAuditEvent(tx, event)` (takes a `Tx`, so an event can only be written inside a transaction; the service layer comes in M2). Tests `INV-T1`, `INV-T2`, `INV-A1`; remove those ids from `scripts/invariants-pending.json` in the same PR.
+
+Tasks 2 and 3 are independent once task 1 lands and could run in parallel (different folders: `db/` and `packages/core`).
+
+**Data touched:** `organizations`, `audit_events`, `schema_migrations`. Nothing else.
+
+**Invariants:** T1, T2, A1 get tests. A3 (event in the same transaction) is enforced by the `Tx` signature here and tested in M2. T4 (project cap) is M2.
+
+**Exit check:** with scope A, reading or writing org B's rows fails; with no scope, queries fail loudly; `atm_app` UPDATE, DELETE and TRUNCATE on `audit_events` are rejected; the owner role is also subject to RLS (`FORCE`).
+
+**Open questions for you**
+1. **Migration tool.** I lean toward our own ~60-line runner: forward-only, readable by an agent, no dependency. The alternative is node-pg-migrate or dbmate. OK with our own?
+2. **Audit table shape.** Plain table (retention purges with `DELETE`) or monthly partitions (retention drops a partition, which is much cheaper and avoids bloat, but the primary key must include `created_at` and migrations get more complex). Changing later means rewriting the table, so this is cheapest to decide now. I lean toward plain for M1 and revisit before M15, accepting that rewrite risk; say if you want partitions now.
+3. **Failing loudly.** An unset org scope raises an error instead of returning zero rows. Easier for agents to debug, and fail-closed either way. OK?
+4. **Ids.** `gen_random_uuid()` for primary keys. The short ids (`W-42`) are per-project counters in M4.
+
+**Risks and unverified**
+- Superusers bypass RLS, so tests must connect as `atm_app`. I have not verified how Aurora's master user behaves with `FORCE ROW LEVEL SECURITY`; the app must never connect as the master user. Check when the Aurora infra exists.
+- Postgres major version is still the unverified `pg17` default.
+- Behavior behind RDS Proxy (transaction-local settings) is by design, not tested, until a real stack exists.
+
 ## Rules for working the plan
 - **Design note first.** At the start of each milestone, write a half-page note under it: tasks, data touched, invariants involved, open questions. No separate HLD/LLD documents; the architecture lives in `docs/product/10-architecture.md` and DECISIONS.md.
 - **Specs are code, not prose.** Write them as the milestone starts, in the form that breaks the build when it drifts:
