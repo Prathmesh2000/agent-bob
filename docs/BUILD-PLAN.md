@@ -44,7 +44,7 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 ## Parallel sessions
 Several agent sessions may work at once. Goal: no merge conflicts, no wasted tokens.
 
-- **One session = one task = one branch = one worktree.** Create it with `git worktree add ../atm-<slug> -b <type>/Mx-y-slug origin/main`, then `pnpm install` (the pnpm store is shared, so it is fast). Remove it after merge: `git worktree remove ../atm-<slug>`.
+- **One session = one task = one branch = one worktree.** Create it with `git fetch origin && git worktree add ../atm-<slug> -b <type>/Mx-y-slug origin/main`, then `pnpm install` (the pnpm store is shared, so it is fast). Remove it after merge: `git worktree remove ../atm-<slug>` then `git branch -d <type>/Mx-y-slug`.
 - **Split by folder.** Two sessions never edit the same `packages/core/src/<domain>/` folder or the same package at the same time. Check the table below before starting.
 - **Single-writer files.** Only one open branch may touch each of these: `docs/BUILD-PLAN.md` (status column and task lists), `docs/DECISIONS.md`, `docs/INVARIANTS.md`, root configs, `pnpm-lock.yaml`. Status changes are made in one housekeeping PR, not from parallel branches.
 - **Migration numbers are reserved per milestone** so parallel branches never create the same file name:
