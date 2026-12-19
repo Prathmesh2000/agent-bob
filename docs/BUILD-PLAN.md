@@ -1,0 +1,31 @@
+# Build Plan
+
+Ordered milestones for agentic development. One milestone = one or a few small PRs. Pick the first milestone not marked done; do its tasks top to bottom. A milestone is done only when its **exit check** passes and `pnpm check` is green. Mark progress by editing the status column in the same PR.
+
+Status: `todo | doing | done`. Task sizing: each task should fit one agent session (one package or domain, under about 500 changed lines).
+
+| # | Milestone | Status | Exit check |
+|---|---|---|---|
+| M0 | Scaffold: pnpm workspace, TS strict, lint, test runner, `pnpm check`, CI workflow, invariant-test harness | todo | `pnpm check` runs locally and in CI on an empty skeleton |
+| M1 | Database foundation: Postgres migrations, RLS on tenant tables, roles (app / migrate / retention), repository layer with mandatory `org_id`, audit table insert-only | todo | Cross-tenant read test fails closed; update/delete on audit rejected (INV-T1, T2, A1) |
+| M2 | Orgs, projects (cap 20), principals, human roles, audit event writer in same transaction | todo | Project 21 rejected; every write produces an audit event (INV-T4, A3) |
+| M3 | Auth: workload-identity exchange for agents, device-flow login for humans, short-lived scoped tokens, capability checks, agent registry | todo | No static credential path exists; self-approval refused (INV-I1, I2, I4) |
+| M4 | Features catalog and work items: types, nesting, relations, statuses, deps with cycle check, versions | todo | Sub-task cannot have children; cycles rejected (INV-W1, W3, A4) |
+| M5 | Claim/lease, `next`, briefs, layered reads, delta reads, compact output, error-code catalog | todo | Claim race has one winner; brief size snapshot within budget (INV-W6, O1, O2) |
+| M6 | Core CLI (`login, next, claim, get, update, comment, history, doctor`) and request-id idempotency | todo | CLI drives a full claim-to-review loop against a dev stack |
+| M7 | Ticket content: comments, checklist, evidence, waivers with human approval, attachments (S3) | todo | `done` blocked by unmet checklist; agent cannot approve own waiver (INV-W5, I4) |
+| M8 | Environments, promotion, hotfix skip, per-environment status | todo | Promotion needs prior pass; skip is audited (INV-W7) |
+| M9 | Docs: sections, versions, doc change ledger, linking, staleness flags | todo | Doc edit writes ledger with `caused_by` and reason |
+| M10 | Duplicate check: exact + keyword, blocking for agents | todo | Known duplicate pair is caught; override needs reason (INV-W9, D3) |
+| M11 | Semantic index: Bedrock embeddings, pgvector, queue workers, hybrid ranking, evaluation set | todo | Evaluation set precision/recall recorded; tenant filter test (INV-T3, D3) |
+| M12 | Budgets and rate limits, usage metering, entitlement layer (single plan) | todo | Budget breach pauses agent and audits |
+| M13 | GitHub App + Actions integration, evidence from CI, promotion gate, OIDC | todo | PR merge moves ticket; CI result lands as evidence |
+| M14 | MCP adapter (6–8 tools), skill/instruction file, token benchmarks | todo | CLI vs MCP benchmark recorded in `product/12-validation.md` |
+| M15 | Retention job, export, SSO/SCIM, BYOK, BYO Bedrock | todo | Purge audited; revoke key makes covered data unreadable (INV-A2, D4, D5) |
+| M16 | Observability: structured logs, tracing, alarms, DLQ alarms, `doctor`, load test | todo | Load test run; alarms exist for every queue (INV-X2) |
+| M17 | Web UI (separate plan) | todo | — |
+
+## Rules for working the plan
+- Before starting a milestone, break it into tasks of one session each and list them under it in this file.
+- Dogfood: once M5 is done, track remaining work in the product itself and keep this file as the milestone summary only.
+- Never skip an exit check. If an exit check is wrong, change it with a DECISIONS.md row.

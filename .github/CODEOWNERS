@@ -1,0 +1,14 @@
+# Owner: @Prathmesh2000. Enable "Require review from Code Owners" in branch protection.
+
+# Default
+*                       @Prathmesh2000
+
+# Security- and tenancy-sensitive paths need an owner review
+/infra/                 @Prathmesh2000
+/db/migrations/         @Prathmesh2000
+/packages/core/         @Prathmesh2000
+/docs/INVARIANTS.md     @Prathmesh2000
+/docs/DECISIONS.md      @Prathmesh2000
+/.github/               @Prathmesh2000
+/CLAUDE.md              @Prathmesh2000
+/.claude/               @Prathmesh2000
