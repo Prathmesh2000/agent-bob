@@ -5,5 +5,11 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "testcontainers": "^12.2.3"
   }
 }

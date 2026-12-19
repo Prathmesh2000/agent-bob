@@ -44,3 +44,9 @@ E2E drives the real CLI binary so the CLI-to-API path is exercised.
 - Integration DB: Testcontainers locally, a Postgres service container in CI.
 - E2E credentials for the dev stack use OIDC, like everything else; no stored secrets.
 - Target `pnpm check` runtime: under about one minute. Not yet measured.
+
+## Database harness (`tests/harness/`)
+- One real Postgres per run; one isolated schema per test file (`createTestDb(import.meta.filename)`), dropped in `afterAll`.
+- `ATM_TEST_DATABASE_URL`: use an existing server (CI service container). Otherwise Testcontainers starts one (needs Docker); `ATM_TEST_PG_IMAGE` overrides the image (default `pgvector/pgvector:pg17`, not yet checked against Aurora).
+- `ATM_SKIP_DB_TESTS=1`: skip database tests explicitly. Never set it in CI. With no database and no flag, the run fails with instructions.
+- Roles (app, migrate, retention) and migrations are added to the harness in M1.
