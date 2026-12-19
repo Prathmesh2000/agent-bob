@@ -40,3 +40,30 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 - Before starting a milestone, break it into tasks of one session each and list them under it in this file.
 - Dogfood: once M5 is done, track remaining work in the product itself and keep this file as the milestone summary only.
 - Never skip an exit check. If an exit check is wrong, change it with a DECISIONS.md row.
+
+## Parallel sessions
+Several agent sessions may work at once. Goal: no merge conflicts, no wasted tokens.
+
+- **One session = one task = one branch = one worktree.** Create it with `git fetch origin && git worktree add ../atm-<slug> -b <type>/Mx-y-slug origin/main`, then `pnpm install` (the pnpm store is shared, so it is fast). Remove it after merge: `git worktree remove ../atm-<slug>` then `git branch -d <type>/Mx-y-slug`.
+- **Split by folder.** Two sessions never edit the same `packages/core/src/<domain>/` folder or the same package at the same time. Check the table below before starting.
+- **Single-writer files.** Only one open branch may touch each of these: `docs/BUILD-PLAN.md` (status column and task lists), `docs/DECISIONS.md`, `docs/INVARIANTS.md`, root configs, `pnpm-lock.yaml`. Status changes are made in one housekeeping PR, not from parallel branches.
+- **Migration numbers are reserved per milestone** so parallel branches never create the same file name:
+
+| Milestone | Migration range |
+|---|---|
+| M1 | 0001-0009 |
+| M2 | 0010-0019 |
+| M3 | 0020-0029 |
+| M4 | 0030-0039 |
+| M5 | 0040-0049 |
+| M7 | 0050-0059 |
+| M8 | 0060-0069 |
+| M9 | 0070-0079 |
+| M10 | 0080-0089 |
+| M11 | 0090-0099 |
+| M12 and later | 0100+, reserve in the milestone design note |
+
+- **Only parallelize independent tasks.** If task B needs code from task A, run them in order, or branch B from A's branch and rebase after A merges.
+- **Merge small and often.** Before opening a PR run `git fetch && git rebase origin/main` on your own unpublished branch. Never rewrite published history.
+- **Lockfile conflict:** take `main`'s `pnpm-lock.yaml`, then run `pnpm install`. Do not hand-merge it.
+- **Token-lean sessions.** Start each session with a one-line task and the exact folders. Read only the nested `CLAUDE.md` and one `docs/product/` file. Use `pnpm check:fast` in loops and `pnpm check` before the PR. Keep sessions short and single-task rather than reusing one long session.
