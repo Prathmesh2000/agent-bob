@@ -6,7 +6,7 @@ Multi-tenant, serverless (AWS), TypeScript task manager whose primary user is a 
 1. Take the next task from [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 2. Starting a milestone: write a half-page design note under it in BUILD-PLAN.md (tasks, data touched, invariants, open questions) and the specs listed there, then wait for the owner to skim it.
 3. Read only what you need: [docs/PRODUCT.md](docs/PRODUCT.md) is an index; open the one `docs/product/` file for your task. Then the nested `CLAUDE.md` in the folder you edit.
-4. Run `pnpm check` until green (not set up yet until milestone M0; see BUILD-PLAN.md).
+4. Run `pnpm check` until green before every handoff (use `pnpm check:fast` while iterating).
 5. Open a PR only when asked. Never merge, force-push, or rewrite published history.
 
 ## Non-negotiables (full list: [docs/INVARIANTS.md](docs/INVARIANTS.md), cite INV ids)
@@ -27,6 +27,12 @@ Multi-tenant, serverless (AWS), TypeScript task manager whose primary user is a 
 - Infra is CDK in `infra/`; never suggest console changes. Deploy only via GitHub Actions with OIDC.
 - Tests: see [docs/TESTING.md](docs/TESTING.md). Failing test first for bug fixes; a new invariant ships with `tests/invariants/INV-xx.test.ts`; integration tests use real Postgres, never a mocked DB; no flaky-test retries.
 - Design change → update `docs/` in the same PR; new decision → add a row to `docs/DECISIONS.md`.
+
+## Commands
+- `pnpm check`: lint, format, typecheck, invariant coverage, all tests. Needs a test database: Docker, or `ATM_TEST_DATABASE_URL`, or `ATM_SKIP_DB_TESTS=1` to skip DB tests locally (never in CI). See docs/TESTING.md.
+- `pnpm check:fast`: lint, typecheck, unit tests only.
+- `pnpm test`, `pnpm test:unit`, `pnpm test:coverage`, `pnpm lint`, `pnpm format`, `pnpm typecheck`, `pnpm check:invariants`.
+- Adding an invariant test: remove its id from `scripts/invariants-pending.json` in the same change (the list may only shrink).
 
 ## Guardrails
 - Don't commit `.env`, credentials, or state files. If you see a secret, stop and say so.

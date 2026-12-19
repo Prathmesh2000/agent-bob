@@ -29,7 +29,7 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 
 **Goal:** an empty but fully wired repo where `pnpm check` runs locally and in CI, so every later milestone has a green/red signal from day one. No product code.
 
-**Environment found:** Node v26 is installed. `pnpm` and Docker are **not** installed on this machine.
+**Environment found:** Node v26 was installed; pnpm has since been installed. Docker is **not** installed (WSL2/virtualization needs fixing first).
 
 **Tasks (one PR each, in order)**
 1. **Workspace:** `pnpm-workspace.yaml`, root `package.json` (`packageManager` pinned, `engines`), `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, ESM), one empty package per folder in REPO-RULES.md section 6 with its own `package.json` and `tsconfig.json`. TypeScript project references so typecheck is incremental.
@@ -46,6 +46,11 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 **Invariants involved:** none implemented yet. The harness prepares INV-T1/T2/A1 testing for M1; the coverage script enforces the rule that every testable invariant has a test; INV-I1 is respected by CI using no stored secrets.
 
 **Exit check (from the table):** `pnpm check` is green locally and in CI on the empty skeleton, and the invariant-coverage script fails when a testable id has no test file and is not on the allowlist. I will prove the second half by temporarily removing an allowlist entry and showing the failure.
+
+**Progress**
+- Tasks 1-8 are written and pass locally (`ATM_SKIP_DB_TESTS=1 pnpm check`).
+- **To close M0:** (1) the workflows have not run on GitHub yet; push the branches, open the PRs, and see `check` and `secret-scan` pass. (2) The Postgres harness (task 4) has never run against a real database; verify it once Docker works. Until both are done, M0 stays `doing`.
+- Deferred from M0: the IaC diff step in CI (needs an AWS OIDC deploy role).
 
 **Open questions for you**
 1. **Integration database without Docker.** Testcontainers needs Docker, which is not on this machine. Options: (a) install Docker Desktop; (b) use PGlite (Postgres in WASM, no install, supports RLS and pgvector, but behaves slightly differently from Aurora); (c) point tests at a local Postgres install. I lean (a), because tenancy and role behavior must match real Postgres; (b) is the fallback if Docker is a problem on this Windows Home machine (Docker Desktop needs WSL2). CI uses a real Postgres service container either way.
