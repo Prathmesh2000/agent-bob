@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+  - infra
+  - tests
+
+# Dependency install scripts are denied by default (supply chain). Each entry is a reviewed decision:
+# these four are optional native/postinstall helpers that nothing here needs.
+allowBuilds:
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false

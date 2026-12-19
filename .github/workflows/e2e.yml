@@ -1,0 +1,16 @@
+# E2E skeleton (docs/TESTING.md). Manual only until M6 adds the CLI and a dev stack.
+# When wired, it authenticates to AWS with GitHub OIDC; no stored secrets (INV-I1).
+name: e2e
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: echo "E2E not wired yet (milestone M6). Nothing to run."
