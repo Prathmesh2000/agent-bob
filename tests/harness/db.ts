@@ -1,11 +1,19 @@
 import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { loadMigrations, migrate } from "@atm/core/db/migrate.js";
 import pg from "pg";
 import { inject } from "vitest";
 
+const MIGRATIONS_DIR = join(import.meta.dirname, "../../db/migrations");
+
+export type DbRole = "atm_migrate" | "atm_app" | "atm_retention";
+
 export interface TestDb {
-  /** Pool whose search_path is the isolated schema. */
+  /** Superuser pool whose search_path is the isolated schema. Use for setup and assertions. */
   pool: pg.Pool;
   schema: string;
+  /** Runs `fn` on a connection that has done SET ROLE (RLS and grants apply as in production). */
+  asRole<T>(role: DbRole, fn: (client: pg.PoolClient) => Promise<T>): Promise<T>;
   /** Drops the schema and closes connections. Call in afterAll. */
   close(): Promise<void>;
 }
@@ -16,9 +24,9 @@ export function databaseAvailable(): boolean {
 }
 
 /**
- * One isolated schema per test file, so files run in parallel without interfering.
+ * One isolated schema per test file, so files run in parallel without interfering. The schema is
+ * owned by atm_migrate and the real migrations in db/migrations are applied as that role.
  * The name derives from the file path: stable across runs, distinct across files.
- * Roles (app, migrate, retention) and migrations arrive in milestone M1.
  */
 export async function createTestDb(testFile: string): Promise<TestDb> {
   const url = inject("databaseUrl");
@@ -30,18 +38,32 @@ export async function createTestDb(testFile: string): Promise<TestDb> {
 
   const schema = `t_${createHash("sha1").update(testFile).digest("hex").slice(0, 16)}`;
 
-  const admin = new pg.Pool({ connectionString: url, max: 1 });
+  const setup = new pg.Client({ connectionString: url, options: `-c search_path=${schema}` });
+  await setup.connect();
   try {
-    await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    await admin.query(`CREATE SCHEMA ${schema}`);
+    await setup.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+    await setup.query(`CREATE SCHEMA ${schema} AUTHORIZATION atm_migrate`);
+    await setup.query("SET ROLE atm_migrate");
+    await migrate(setup, loadMigrations(MIGRATIONS_DIR));
+    await setup.query("RESET ROLE");
   } finally {
-    await admin.end();
+    await setup.end();
   }
 
   const pool = new pg.Pool({ connectionString: url, options: `-c search_path=${schema}` });
   return {
     pool,
     schema,
+    asRole: async (role, fn) => {
+      const client = await pool.connect();
+      try {
+        await client.query(`SET ROLE ${role}`);
+        return await fn(client);
+      } finally {
+        await client.query("RESET ROLE");
+        client.release();
+      }
+    },
     close: async () => {
       await pool.end();
       const cleanup = new pg.Pool({ connectionString: url, max: 1 });

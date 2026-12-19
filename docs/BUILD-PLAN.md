@@ -78,11 +78,13 @@ Tasks 2 and 3 are independent once task 1 lands and could run in parallel (diffe
 
 **Exit check:** with scope A, reading or writing org B's rows fails; with no scope, queries fail loudly; `atm_app` UPDATE, DELETE and TRUNCATE on `audit_events` are rejected; the owner role is also subject to RLS (`FORCE`).
 
-**Open questions for you**
-1. **Migration tool.** I lean toward our own ~60-line runner: forward-only, readable by an agent, no dependency. The alternative is node-pg-migrate or dbmate. OK with our own?
-2. **Audit table shape.** Plain table (retention purges with `DELETE`) or monthly partitions (retention drops a partition, which is much cheaper and avoids bloat, but the primary key must include `created_at` and migrations get more complex). Changing later means rewriting the table, so this is cheapest to decide now. I lean toward plain for M1 and revisit before M15, accepting that rewrite risk; say if you want partitions now.
-3. **Failing loudly.** An unset org scope raises an error instead of returning zero rows. Easier for agents to debug, and fail-closed either way. OK?
-4. **Ids.** `gen_random_uuid()` for primary keys. The short ids (`W-42`) are per-project counters in M4.
+**Decided (owner, M1)**
+1. Own migration runner (`packages/core/src/db/migrate.ts`, no dependencies).
+2. `audit_events` is a plain table for now; revisit partitioning before M15 (changing later means rewriting the table).
+3. An unset org scope raises an error instead of returning zero rows.
+4. Random UUID primary keys; short ids (`W-42`) arrive in M4.
+
+**Progress:** task 1 written (runner, roles bootstrap, harness runs migrations as `atm_migrate`, `scripts/migrate.ts`). Database-dependent tests have not run locally (no Postgres available on the dev machine); the first real run is in CI.
 
 **Risks and unverified**
 - Superusers bypass RLS, so tests must connect as `atm_app`. I have not verified how Aurora's master user behaves with `FORCE ROW LEVEL SECURITY`; the app must never connect as the master user. Check when the Aurora infra exists.

@@ -1,7 +1,14 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+const coreSrc = fileURLToPath(new URL("./packages/core/src/", import.meta.url));
 
 // One project per test layer (docs/TESTING.md). Empty layers pass until their milestone adds tests.
 export default defineConfig({
+  resolve: {
+    // Tests import core source directly (mirrors `paths` in tests/tsconfig.json).
+    alias: [{ find: /^@atm\/core\/(.*)\.js$/, replacement: `${coreSrc}$1.ts` }],
+  },
   test: {
     passWithNoTests: true,
     coverage: { provider: "v8", include: ["packages/*/src/**/*.ts"] },
