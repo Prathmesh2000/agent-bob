@@ -6,7 +6,7 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 
 | # | Milestone | Status | Exit check |
 |---|---|---|---|
-| M0 | Scaffold: pnpm workspace, TS strict, lint, Vitest, Testcontainers Postgres harness, test factories, `pnpm check`, CI workflow (PR checks + secret scan), invariant-coverage script, E2E harness skeleton (see TESTING.md) | todo | `pnpm check` runs locally and in CI on an empty skeleton; the invariant-coverage script fails on a testable INV id with no test file |
+| M0 | Scaffold: pnpm workspace, TS strict, lint, Vitest, Testcontainers Postgres harness, test factories, `pnpm check`, CI workflow (PR checks + secret scan), invariant-coverage script, E2E harness skeleton (see TESTING.md) | doing | `pnpm check` runs locally and in CI on an empty skeleton; the invariant-coverage script fails on a testable INV id with no test file |
 | M1 | Database foundation: Postgres migrations, RLS on tenant tables, roles (app / migrate / retention), repository layer with mandatory `org_id`, audit table insert-only | todo | Cross-tenant read test fails closed; update/delete on audit rejected (INV-T1, T2, A1) |
 | M2 | Orgs, projects (cap 20), principals, human roles, audit event writer in same transaction | todo | Project 21 rejected; every write produces an audit event (INV-T4, A3) |
 | M3 | Auth: workload-identity exchange for agents, device-flow login for humans, short-lived scoped tokens, capability checks, agent registry | todo | No static credential path exists; self-approval refused (INV-I1, I2, I4) |
@@ -24,6 +24,56 @@ Status: `todo | doing | done`. Task sizing: each task should fit one agent sessi
 | M15 | Retention job, export, SSO/SCIM, BYOK, BYO Bedrock | todo | Purge audited; revoke key makes covered data unreadable (INV-A2, D4, D5) |
 | M16 | Observability: structured logs, tracing, alarms, DLQ alarms, `doctor`, load test | todo | Load test run; alarms exist for every queue (INV-X2) |
 | M17 | Web UI (separate plan) | todo | — |
+
+## M0 design note: scaffold
+
+**Goal:** an empty but fully wired repo where `pnpm check` runs locally and in CI, so every later milestone has a green/red signal from day one. No product code.
+
+**Environment found:** Node v26 is installed. `pnpm` and Docker are **not** installed on this machine.
+
+**Tasks (one PR each, in order)**
+1. **Workspace:** `pnpm-workspace.yaml`, root `package.json` (`packageManager` pinned, `engines`), `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, ESM), one empty package per folder in REPO-RULES.md section 6 with its own `package.json` and `tsconfig.json`. TypeScript project references so typecheck is incremental.
+2. **Lint and format:** ESLint (typescript-eslint) with rules that enforce our conventions: no `any` without comment, no `console.log`, no default exports, and an import-boundary rule so `core` cannot import `api`, `cli`, `mcp`, `workers`, or AWS SDKs. Prettier for formatting.
+3. **Test runner:** Vitest with a workspace config; unit tests next to code, a separate project for integration and invariants. Fixed clock and seeded id helpers in `tests/helpers/`.
+4. **Postgres harness:** a helper that gives each test file an isolated schema in a real Postgres, plus `tests/factories/`. See open question 1.
+5. **`pnpm check`:** one script running lint, typecheck, unit, integration, invariant, contract tests, with short failure output. Also `pnpm check:fast` (lint, typecheck, unit only) for quick agent loops.
+6. **Invariant-coverage script** (`scripts/check-invariants.ts`): parses `INV-` ids in INVARIANTS.md, skips those marked `(untestable)`, fails if `tests/invariants/INV-xx.test.ts` is missing. Because no invariant tests exist yet, M0 ships it with an explicit allowlist of "not yet implemented" ids that each later milestone shrinks; the allowlist may only get shorter (the script fails if an id is added to it).
+7. **CI:** `.github/workflows/check.yml` on pull requests: install, `pnpm check`, secret scan (gitleaks). Postgres as a service container. Least-privilege `permissions:` block; no stored secrets. An E2E workflow skeleton (`e2e.yml`, manual trigger only) with a placeholder, wired in M6.
+8. **Housekeeping:** update CLAUDE.md "Commands" with the real commands, set BUILD-PLAN M0 to done.
+
+**Data touched:** none (no schema yet).
+
+**Invariants involved:** none implemented yet. The harness prepares INV-T1/T2/A1 testing for M1; the coverage script enforces the rule that every testable invariant has a test; INV-I1 is respected by CI using no stored secrets.
+
+**Exit check (from the table):** `pnpm check` is green locally and in CI on the empty skeleton, and the invariant-coverage script fails when a testable id has no test file and is not on the allowlist. I will prove the second half by temporarily removing an allowlist entry and showing the failure.
+
+**Open questions for you**
+1. **Integration database without Docker.** Testcontainers needs Docker, which is not on this machine. Options: (a) install Docker Desktop; (b) use PGlite (Postgres in WASM, no install, supports RLS and pgvector, but behaves slightly differently from Aurora); (c) point tests at a local Postgres install. I lean (a), because tenancy and role behavior must match real Postgres; (b) is the fallback if Docker is a problem on this Windows Home machine (Docker Desktop needs WSL2). CI uses a real Postgres service container either way.
+2. **Install pnpm** via `corepack enable` (ships with Node) so the version is pinned by the repo. OK to do that?
+3. **Postgres version:** I'd target the major version Aurora PostgreSQL currently offers with pgvector, which I haven't verified; I'll check before pinning and record it in DECISIONS.md.
+4. **Node version for Lambda and CI:** pin to the newest LTS Lambda supports (not verified), not the local v26.
+
+**Risks:** ESLint boundary rules and project references are fiddly to get right the first time; the PR for tasks 1-2 may need a second round. Keep `pnpm check` fast, since slow checks make agents skip them.
+
+## Infra note: agent dev identity (AD-51)
+
+**Goal:** the coding agent reaches the dev AWS account with short-lived Identity Center sessions, never static keys (INV-I1).
+
+**Tasks**
+1. CDK stack `atm-dev-agent-identity` in `infra/src/stacks/`: permission set `AgentDev` (8h sessions), group `coding-agent`, assignment to the dev account only. Written, synthesizes; not deployed.
+2. Deploy from the account that administers Identity Center (org management account 168197326955, or a delegated administrator), in us-east-1.
+3. Bootstrap CDK in the dev account so the `cdk-*` roles the policy assumes exist.
+4. Add the agent login to the group, then run `aws configure sso` for a profile `agent-dev`.
+
+**Data touched:** none in the product. AWS: Identity Center permission set, group, assignment.
+
+**Invariants:** INV-I1 (no static credentials; policy explicitly denies IAM user and access-key creation), INV-X1 (everything in CDK). Deploying via GitHub Actions OIDC, as REPO-RULES requires, is not done yet; the first deploy is a manual bootstrap, to be logged.
+
+**Open questions**
+1. Is 193097684147 the dev account? (Assumed in `infra/src/config.ts`.)
+2. Deploy via delegated administrator, or from the management account?
+3. Value for the `cost-center` tag (currently `to-define`).
+4. The policy allows only deploy-via-CDK plus read access and Lambda/SQS invoke; widen it as milestones add services.
 
 ## Rules for working the plan
 - **Design note first.** At the start of each milestone, write a half-page note under it: tasks, data touched, invariants involved, open questions. No separate HLD/LLD documents; the architecture lives in `docs/product/10-architecture.md` and DECISIONS.md.
